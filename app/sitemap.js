@@ -1,57 +1,44 @@
 import { blogPosts } from '@/lib/blog-posts';
-import { getSitemapUnscrambleWords } from '@/lib/unscramble-words';
+import { indexableLetterPaths } from '@/lib/letter-list';
+import { PRIVACY_POLICY_UPDATED, absoluteUrl } from '@/lib/site';
+import { getSitemapUnscrambleWords } from '@/lib/unscramble';
+
+function entry(path, extra = {}) {
+  return { url: absoluteUrl(path), ...extra };
+}
 
 export default function sitemap() {
-  const baseUrl = 'https://wordunscrambler.gg';
-  const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
-  const today = new Date().toISOString();
-
-  const unscramblePages = getSitemapUnscrambleWords().map(word => ({
-    url: `${baseUrl}/unscramble/${word}`,
-    lastModified: today, changeFrequency: 'monthly', priority: 0.85,
-  }));
-
   const staticPages = [
-    { url: baseUrl, lastModified: today, changeFrequency: 'daily', priority: 1.0 },
-    { url: `${baseUrl}/about`, lastModified: today, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${baseUrl}/privacy-policy`, lastModified: today, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${baseUrl}/blog`, lastModified: today, changeFrequency: 'weekly', priority: 0.7 },
+    entry('/', { changeFrequency: 'daily', priority: 1 }),
+    entry('/about', { changeFrequency: 'monthly', priority: 0.5 }),
+    entry('/privacy-policy', {
+      lastModified: new Date(`${PRIVACY_POLICY_UPDATED}T00:00:00Z`),
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    }),
+    entry('/blog', { changeFrequency: 'weekly', priority: 0.7 }),
   ];
 
-  const blogPages = blogPosts.map(post => ({
-    url: `${baseUrl}/blog/${post.slug}`,
-    lastModified: new Date(post.date).toISOString(),
+  const blogPages = blogPosts.map((post) => entry(`/blog/${post.slug}`, {
+    lastModified: new Date(`${post.date}T00:00:00Z`),
     changeFrequency: 'monthly',
     priority: 0.6,
   }));
 
-  const wordsStartingWith = letters.map(letter => ({
-    url: `${baseUrl}/words-starting-with/${letter}`,
-    lastModified: today, changeFrequency: 'monthly', priority: 0.8,
-  }));
+  const letterPages = indexableLetterPaths().map((path) => {
+    const priority = path.startsWith('/words-') ? 0.8 : 0.9;
+    return entry(path, { changeFrequency: 'monthly', priority });
+  });
 
-  const wordsEndingWith = letters.map(letter => ({
-    url: `${baseUrl}/words-ending-with/${letter}`,
-    lastModified: today, changeFrequency: 'monthly', priority: 0.8,
+  const unscramblePages = getSitemapUnscrambleWords().map((word) => entry(`/unscramble/${word}`, {
+    changeFrequency: 'monthly',
+    priority: 0.85,
   }));
-
-  const lengthPages = [4, 5, 6, 7].flatMap(n => [
-    ...letters.map(letter => ({
-      url: `${baseUrl}/${n}-letter-words-starting-with/${letter}`,
-      lastModified: today, changeFrequency: 'monthly', priority: 0.9,
-    })),
-    ...letters.map(letter => ({
-      url: `${baseUrl}/${n}-letter-words-ending-with/${letter}`,
-      lastModified: today, changeFrequency: 'monthly', priority: 0.9,
-    })),
-  ]);
 
   return [
     ...staticPages,
     ...blogPages,
-    ...wordsStartingWith,
-    ...wordsEndingWith,
-    ...lengthPages,
+    ...letterPages,
     ...unscramblePages,
   ];
 }

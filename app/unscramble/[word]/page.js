@@ -1,182 +1,179 @@
-import path from 'path';
-import fs from 'fs';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import BackToTop from '@/components/BackToTop';
-import UnscrambleForm from '@/components/UnscrambleForm';
+import { CrumbTrail } from '@/components/Breadcrumbs';
 import HomepageSections from '@/components/HomepageSections';
-import { getStaticUnscrambleWords } from '@/lib/unscramble-words';
+import UnscrambleForm from '@/components/UnscrambleForm';
+import WordList from '@/components/WordList';
+import { SCRABBLE_SCORES } from '@/lib/scores';
+import { formatNumber, pageMetadata } from '@/lib/site';
+import { describeUnscramble, getStaticUnscrambleWords, unscramble } from '@/lib/unscramble';
 
 export const dynamicParams = true;
 
-const SCRABBLE_SCORES = {
-  a:1,e:1,i:1,l:1,n:1,o:1,r:1,s:1,t:1,u:1,
-  d:2,g:2,
-  b:3,c:3,m:3,p:3,
-  f:4,h:4,v:4,w:4,y:4,
-  k:5,
-  j:8,x:8,
-  q:10,z:10,
-};
-
-function scoreOf(word) {
-  let s = 0;
-  for (const ch of word.toLowerCase()) s += SCRABBLE_SCORES[ch] || 0;
-  return s;
+export function generateStaticParams() {
+  return getStaticUnscrambleWords().map((word) => ({ word }));
 }
 
-function badgeClass(score) {
-  if (score >= 15) return 'bg-red-100 text-red-700';
-  if (score >= 10) return 'bg-orange-100 text-orange-700';
-  if (score >= 6)  return 'bg-yellow-100 text-yellow-700';
-  return 'bg-gray-100 text-gray-500';
-}
-
-let cachedIndex = null;
-function getIndex() {
-  if (cachedIndex) return cachedIndex;
-  const filePath = path.join(process.cwd(), 'public', 'dictionaries', 'twl.json');
-  const words = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-  const index = new Map();
-  for (const w of words) {
-    const key = w.toLowerCase().split('').sort().join('');
-    if (!index.has(key)) index.set(key, []);
-    index.get(key).push(w);
-  }
-  cachedIndex = index;
-  return index;
-}
-
-function keyOf(letters) {
-  return letters.toLowerCase().split('').sort().join('');
-}
-
-function findAllWords(letters) {
-  const index = getIndex();
-  const n = letters.length;
-  const results = new Set();
-  const seenSubsetKeys = new Set();
-  for (let mask = 1; mask < (1 << n); mask++) {
-    let sub = '';
-    for (let i = 0; i < n; i++) if (mask & (1 << i)) sub += letters[i];
-    const k = keyOf(sub);
-    if (seenSubsetKeys.has(k)) continue;
-    seenSubsetKeys.add(k);
-    const hits = index.get(k);
-    if (hits) for (const w of hits) results.add(w);
-  }
-  return Array.from(results);
-}
-
-export async function generateStaticParams() {
-  return getStaticUnscrambleWords().map(word => ({ word }));
+function normalize(word) {
+  return String(word || '').toLowerCase();
 }
 
 export async function generateMetadata({ params }) {
   const { word } = await params;
-  const upper = word.toUpperCase();
-  return {
-    title: `Unscramble ${upper} — Words Made From ${upper}`,
-    description: `All valid Scrabble and Words with Friends words you can make from the letters ${upper.split('').join(' ')}. Sorted by length and Scrabble score.`,
-    alternates: {
-      canonical: `/unscramble/${word.toLowerCase()}`,
-    },
-  };
+  const letters = normalize(word);
+  if (!/^[a-z]{2,15}$/.test(letters)) {
+    return { title: 'Unscramble', robots: { index: false, follow: false } };
+  }
+  const summary = unscramble(letters);
+  // Each rack keeps its own URL. LISTEN and SILENT return the same words, but
+  // the heading and tiles are the letters the visitor typed, so they do not
+  // share a canonical.
+  return pageMetadata({
+    title: `Unscramble ${letters.toUpperCase()} — Words Made From ${letters.toUpperCase()}`,
+    description: describeUnscramble(summary),
+    path: `/unscramble/${letters}`,
+    noindex: summary.total === 0,
+  });
+}
+
+function ResultLinks({ words, limit = 8 }) {
+  const shown = words.slice(0, limit);
+  const extra = words.length - shown.length;
+  return (
+    <>
+      {shown.map((word, index) => (
+        <span key={word}>
+          {index > 0 ? ', ' : ''}
+          <Link href={`/unscramble/${word}`} className="font-medium text-blue-600 hover:underline">
+            {word.toUpperCase()}
+          </Link>
+        </span>
+      ))}
+      {extra > 0 ? `, and ${formatNumber(extra)} more` : ''}
+    </>
+  );
+}
+
+function Summary({ summary }) {
+  const lengthText = summary.lengths
+    .map((length) => `${length} letters (${formatNumber(summary.groups.get(length).length)})`)
+    .join(', ');
+
+  return (
+    <section aria-label="Result summary" className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+      <dl className="grid gap-4 text-sm sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <dt className="text-gray-500">By length</dt>
+          <dd className="font-medium text-gray-900">{lengthText}</dd>
+        </div>
+        <div className="sm:col-span-2">
+          <dt className="text-gray-500">Longest ({summary.longestLength} {summary.longestLength === 1 ? 'letter' : 'letters'})</dt>
+          <dd><ResultLinks words={summary.longestWords} /></dd>
+        </div>
+        <div>
+          <dt className="text-gray-500">Best Scrabble tile score</dt>
+          <dd>
+            {summary.bestScrabble.score}
+            {' — '}
+            <ResultLinks words={summary.bestScrabble.words} limit={3} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-gray-500">Best Words with Friends tile score</dt>
+          <dd>
+            {summary.bestWwf.score}
+            {' — '}
+            <ResultLinks words={summary.bestWwf.words} limit={3} />
+          </dd>
+        </div>
+        {summary.anagrams.length > 0 ? (
+          <div className="sm:col-span-2">
+            <dt className="text-gray-500">Other words with these exact letters</dt>
+            <dd><ResultLinks words={summary.anagrams} /></dd>
+          </div>
+        ) : null}
+        <div className="sm:col-span-2">
+          <dt className="text-gray-500">Rack total</dt>
+          <dd className="text-gray-900">
+            {summary.rackScrabble} Scrabble, {summary.rackWwf} Words with Friends. Scores are tile values before board bonuses.
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
 }
 
 export default async function UnscramblePage({ params }) {
   const { word } = await params;
-  const letters = word.toLowerCase();
+  const letters = normalize(word);
+  if (word !== letters && /^[a-z]{2,15}$/i.test(word)) permanentRedirect(`/unscramble/${letters}`);
   if (!/^[a-z]{2,15}$/.test(letters)) notFound();
 
-  const results = findAllWords(letters);
-  const grouped = {};
-  for (const w of results) {
-    (grouped[w.length] ||= []).push({ word: w, score: scoreOf(w) });
-  }
-  const lengths = Object.keys(grouped).map(Number).sort((a, b) => b - a);
-  for (const L of lengths) {
-    grouped[L].sort((a, b) => b.score - a.score || a.word.localeCompare(b.word));
-  }
+  const summary = unscramble(letters);
   const upper = letters.toUpperCase();
+  const crumbs = [
+    { name: 'Home', href: '/' },
+    { name: `Unscramble ${upper}`, href: `/unscramble/${letters}` },
+  ];
 
   return (
     <main className="min-h-screen bg-white">
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-12 pb-6 px-4">
-        <div className="max-w-3xl mx-auto text-center">
-          <h1 className="text-4xl font-bold text-gray-900 mb-3">Unscramble {upper}</h1>
-          <p className="text-lg text-gray-600 mb-6">
-            Found <strong>{results.length.toLocaleString()}</strong> valid words made from the letters of <strong>{upper}</strong>. Uses the TWL (North American Scrabble) dictionary.
+      <section className="bg-gradient-to-b from-blue-50 to-white px-4 pb-6 pt-12">
+        <div className="mx-auto max-w-3xl text-center">
+          <CrumbTrail items={crumbs} />
+          <h1 className="mb-3 text-4xl font-bold text-gray-900">Unscramble {upper}</h1>
+          <p className="mb-6 text-lg text-gray-600">
+            {summary.total === 0
+              ? describeUnscramble(summary)
+              : <>{formatNumber(summary.total)} {summary.total === 1 ? 'word' : 'words'} from the TWL Scrabble list can be made from <strong>{upper}</strong>.</>}
           </p>
 
-          <div className="flex flex-wrap gap-2 justify-center mb-8">
-            {letters.split('').map((ch, i) => (
-              <span key={i} className="w-11 h-11 flex flex-col items-center justify-center bg-yellow-100 border-2 border-yellow-400 rounded-lg font-bold text-lg text-gray-900 relative">
+          <div className="mb-3 flex flex-wrap justify-center gap-2">
+            {letters.split('').map((ch, index) => (
+              <span key={`${ch}-${index}`} className="relative flex h-11 w-11 flex-col items-center justify-center rounded-lg border-2 border-yellow-400 bg-yellow-100 text-lg font-bold text-gray-900">
                 {ch.toUpperCase()}
-                <span className="absolute bottom-0.5 right-1 text-[10px] text-gray-600 font-normal">
+                <span className="absolute bottom-0.5 right-1 text-[10px] font-normal text-gray-600">
                   {SCRABBLE_SCORES[ch] || 0}
                 </span>
               </span>
             ))}
           </div>
+          <p className="mb-6 text-xs text-gray-500">Numbers on the tiles are Scrabble tile values.</p>
 
           <UnscrambleForm initialLetters={upper} navigateOnSubmit />
         </div>
       </section>
 
-      <section className="max-w-4xl mx-auto px-4 pt-4 pb-8 border-b border-gray-100">
-        <p className="text-sm text-gray-700 mb-6">
-          <strong>{upper}</strong> unscrambles into <strong>{results.length.toLocaleString()}</strong> valid words. Top-scoring plays:{' '}
-          {(() => {
-            const top = Object.values(grouped).flat().sort((a, b) => b.score - a.score).slice(0, 3);
-            return top.map((t, i) => (
-              <span key={t.word}>
-                <strong>{t.word.toUpperCase()}</strong> ({t.score}){i < top.length - 1 ? ', ' : ''}
-              </span>
-            ));
-          })()}
-          . Valid in Scrabble (TWL) and Words with Friends.
-        </p>
+      <section className="mx-auto max-w-4xl border-b border-gray-100 px-4 pb-8 pt-4">
+        {summary.lengths.length > 0 ? (
+          <div className="mb-6 flex flex-wrap gap-2">
+            {summary.lengths.map((length) => (
+              <a
+                key={length}
+                href={`#length-${length}`}
+                className="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700 transition-colors hover:bg-blue-100 hover:text-blue-700"
+              >
+                {length} letters ({formatNumber(summary.groups.get(length).length)})
+              </a>
+            ))}
+          </div>
+        ) : null}
 
-        {(() => {
-          const anagrams = (grouped[letters.length] || []).map(x => x.word).filter(w => w.toLowerCase() !== letters);
-          if (anagrams.length === 0) return null;
-          return (
-            <div className="mb-6 p-3 bg-blue-50 border border-blue-100 rounded-lg text-sm">
-              <span className="font-semibold text-gray-700">Related anagrams: </span>
-              {anagrams.slice(0, 8).map((w, i) => (
-                <span key={w}>
-                  <Link href={`/unscramble/${w.toLowerCase()}`} className="text-blue-600 hover:underline font-medium">{w.toUpperCase()}</Link>
-                  {i < Math.min(anagrams.length, 8) - 1 ? ', ' : ''}
-                </span>
-              ))}
-            </div>
-          );
-        })()}
-
-        <div className="flex flex-wrap gap-2 mb-6">
-          {lengths.map(L => (
-            <a key={L} href={`#length-${L}`} className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm hover:bg-blue-100 hover:text-blue-700 transition-colors">
-              {L} letters ({grouped[L].length})
-            </a>
-          ))}
-        </div>
-
-        {lengths.map(L => (
-          <div key={L} id={`length-${L}`} className="mb-8">
-            <h2 className="text-lg font-semibold text-gray-800 mb-3 border-b border-gray-200 pb-2">
-              {L}-letter words from {upper} ({grouped[L].length})
+        {summary.lengths.map((length) => (
+          <div key={length} id={`length-${length}`} className="mb-8">
+            <h2 className="mb-3 border-b border-gray-200 pb-2 text-lg font-semibold text-gray-800">
+              {length}-letter words from {upper} ({formatNumber(summary.groups.get(length).length)})
             </h2>
-            <div className="flex flex-wrap gap-2">
-              {grouped[L].map(({ word: w, score }) => (
-                <span key={w} className="inline-flex items-center gap-1.5 bg-white border border-gray-200 hover:border-blue-400 hover:bg-blue-50 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-800 transition-colors">
-                  {w}
-                  <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${badgeClass(score)}`}>{score}</span>
-                </span>
-              ))}
-            </div>
+            <WordList words={summary.groups.get(length)} withScores label={`${length}-letter words from ${upper}`} />
           </div>
         ))}
+
+        {summary.total > 0 ? <Summary summary={summary} /> : (
+          <p className="text-sm text-gray-700">
+            Scores are tile values before board bonuses. This rack totals {summary.rackScrabble} in Scrabble and {summary.rackWwf} in Words with Friends.
+          </p>
+        )}
       </section>
 
       <HomepageSections />

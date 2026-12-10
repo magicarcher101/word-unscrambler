@@ -1,15 +1,18 @@
 import Link from 'next/link';
+import { CrumbTrail } from '@/components/Breadcrumbs';
+import { pageMetadata } from '@/lib/site';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'About',
   description: 'About WordUnscrambler.gg — a fast, free word unscrambler for Scrabble, Words with Friends, and Wordle.',
-  alternates: { canonical: '/about' },
-};
+  path: '/about',
+});
 
 export default function AboutPage() {
   return (
     <main className="min-h-screen bg-white">
       <section className="max-w-3xl mx-auto px-4 py-12">
+        <CrumbTrail items={[{ name: 'Home', href: '/' }, { name: 'About', href: '/about' }]} />
         <h1 className="text-4xl font-bold text-gray-900 mb-3">About WordUnscrambler</h1>
         <p className="text-lg text-gray-600 mb-8">
           A fast, free word unscrambler built for Scrabble, Words with Friends, and Wordle players.

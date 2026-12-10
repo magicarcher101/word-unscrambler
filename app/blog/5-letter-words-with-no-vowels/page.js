@@ -1,20 +1,11 @@
 import Link from 'next/link';
+import { CrumbTrail } from '@/components/Breadcrumbs';
 import { getPost } from '@/lib/blog-posts';
+import { articleMetadata } from '@/lib/site';
 
 const post = getPost('5-letter-words-with-no-vowels');
 
-export const metadata = {
-  title: post.title,
-  description: post.description,
-  alternates: { canonical: `/blog/${post.slug}` },
-  openGraph: {
-    title: post.title,
-    description: post.description,
-    type: 'article',
-    publishedTime: post.date,
-    url: `https://wordunscrambler.gg/blog/${post.slug}`,
-  },
-};
+export const metadata = articleMetadata(post);
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric', month: 'long', day: 'numeric',
@@ -24,9 +15,11 @@ export default function FiveLetterWordsWithNoVowelsPage() {
   return (
     <main className="min-h-screen bg-white">
       <article className="max-w-3xl mx-auto px-4 py-12">
-        <nav className="mb-6 text-sm">
-          <Link href="/blog" className="text-blue-600 hover:underline">← All articles</Link>
-        </nav>
+        <CrumbTrail items={[
+          { name: 'Home', href: '/' },
+          { name: 'Blog', href: '/blog' },
+          { name: post.title, href: `/blog/${post.slug}` },
+        ]} />
 
         <header className="mb-8">
           <p className="text-sm font-medium text-gray-500 mb-2">

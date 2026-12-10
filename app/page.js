@@ -1,26 +1,34 @@
 import UnscrambleForm from '@/components/UnscrambleForm';
 import HomepageSections from '@/components/HomepageSections';
+import { HomeStructuredData, PopularUnscrambles } from '@/components/HomeExtras';
+import { HOME_DESCRIPTION, HOME_LEAD, HOME_TITLE } from '@/lib/home-content';
+import { pageMetadata } from '@/lib/site';
+
+const metadataBase = pageMetadata({
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
+  path: '/',
+});
 
 export const metadata = {
-  title: 'Word Unscrambler - Unscramble Letters for Scrabble, Words with Friends',
-  description: 'Instantly unscramble letters to find all possible words. Supports TWL, SOWPODS, and ENABLE dictionaries for Scrabble and Words with Friends.',
-  alternates: {
-    canonical: '/',
-  },
+  ...metadataBase,
+  title: { absolute: HOME_TITLE },
 };
 
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-white">
-      <section className="bg-gradient-to-b from-blue-50 to-white py-12 px-4">
-        <div className="max-w-3xl mx-auto text-center">
-          <h1 className="text-4xl font-bold text-gray-900 mb-3">Word Unscrambler</h1>
-          <p className="text-lg text-gray-600 mb-8">Enter your letters and instantly find every possible word. Perfect for Scrabble, Words with Friends, and Wordle.</p>
+      <HomeStructuredData />
+      <section className="bg-gradient-to-b from-blue-50 to-white px-4 py-12">
+        <div className="mx-auto max-w-3xl text-center">
+          <h1 className="mb-3 text-4xl font-bold text-gray-900">Word Unscrambler</h1>
+          <p className="mb-8 text-lg text-gray-600">{HOME_LEAD}</p>
           <UnscrambleForm navigateOnSubmit />
         </div>
       </section>
 
-      <HomepageSections />
+      <PopularUnscrambles />
+      <HomepageSections includeFaq />
     </main>
   );
 }

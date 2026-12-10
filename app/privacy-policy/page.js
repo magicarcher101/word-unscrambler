@@ -1,22 +1,25 @@
 import Link from 'next/link';
+import { CrumbTrail } from '@/components/Breadcrumbs';
+import { SITE_URL, pageMetadata, privacyUpdatedLabel } from '@/lib/site';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Privacy Policy',
   description: 'Privacy policy for WordUnscrambler.gg — how we handle data, cookies, and analytics.',
-  alternates: { canonical: '/privacy-policy' },
-};
+  path: '/privacy-policy',
+});
 
 export default function PrivacyPolicyPage() {
   return (
     <main className="min-h-screen bg-white">
       <section className="max-w-3xl mx-auto px-4 py-12">
+        <CrumbTrail items={[{ name: 'Home', href: '/' }, { name: 'Privacy Policy', href: '/privacy-policy' }]} />
         <h1 className="text-4xl font-bold text-gray-900 mb-3">Privacy Policy</h1>
-        <p className="text-sm text-gray-500 mb-8">Last updated: April 27, 2026</p>
+        <p className="text-sm text-gray-500 mb-8">Last updated: {privacyUpdatedLabel()}</p>
 
         <div className="prose prose-gray max-w-none space-y-6 text-gray-700">
           <p>
-            WordUnscrambler.gg (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) operates the website at
-            <a href="https://wordunscrambler.gg" className="text-blue-600 hover:underline"> https://wordunscrambler.gg</a>.
+            WordUnscrambler.gg (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) operates the website at{' '}
+            <a href={SITE_URL} className="text-blue-600 hover:underline">{SITE_URL}</a>.
             This page describes what information we collect, how we use it, and the choices you have.
           </p>
 
