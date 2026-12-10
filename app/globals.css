@@ -24,3 +24,60 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.word-list a,
+.word-list span.plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  background: #f9fafb;
+  color: #1f2937;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+
+.word-list a:hover {
+  border-color: #60a5fa;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.word-list a:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.word-list .pts {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.125rem 0.3rem;
+  border-radius: 0.25rem;
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.word-list .pts-ok {
+  background: #fef9c3;
+  color: #a16207;
+}
+
+.word-list .pts-mid {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.word-list .pts-hi {
+  background: #fee2e2;
+  color: #b91c1c;
+}

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HomeFaq } from '@/components/HomeExtras';
 
 const LETTERS = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z'];
 
@@ -9,7 +10,7 @@ const WORD_LENGTHS = [
   { length: 7, label: '7 Letter Words', emoji: '🎯', subtitle: 'Scrabble bingos — every tile played, +50 bonus' },
 ];
 
-export default function HomepageSections() {
+export default function HomepageSections({ includeFaq = false }) {
   return (
     <>
       {WORD_LENGTHS.map(({ length, label, emoji, subtitle }) => (
@@ -62,6 +63,8 @@ export default function HomepageSections() {
           ))}
         </div>
       </section>
+
+      {includeFaq ? <HomeFaq /> : null}
 
       <section className="bg-gray-50 border-t border-gray-100 py-10 px-4">
         <div className="max-w-3xl mx-auto">

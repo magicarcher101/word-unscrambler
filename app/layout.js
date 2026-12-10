@@ -2,17 +2,18 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/Header';
 import { GoogleAnalytics } from '@next/third-parties/google';
+import { HOME_DESCRIPTION, HOME_TITLE } from '@/lib/home-content';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Word Unscrambler - Find Words for Scrabble & Words with Friends',
+    default: HOME_TITLE,
     template: '%s | WordUnscrambler',
   },
-  description: 'Free word unscrambler tool. Enter your letters and instantly find all possible words for Scrabble, Words with Friends, and Wordle.',
-  keywords: ['word unscrambler', 'unscramble letters', 'scrabble word finder', 'words with friends cheat', 'anagram solver'],
-  metadataBase: new URL('https://wordunscrambler.gg'),
+  description: HOME_DESCRIPTION,
   robots: {
     index: true,
     follow: true,
@@ -24,13 +25,21 @@ export const metadata = {
       'max-video-preview': -1,
     },
   },
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary',
+  },
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className={inter.className}>
-        <link rel="sitemap" type="application/xml" href="https://wordunscrambler.gg/sitemap.xml" />
+        <link rel="sitemap" type="application/xml" href={`${SITE_URL}/sitemap.xml`} />
         <Header />
         {children}
       </body>

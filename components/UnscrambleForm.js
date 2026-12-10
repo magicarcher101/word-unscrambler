@@ -71,7 +71,7 @@ export default function UnscrambleForm({ initialLetters = '', navigateOnSubmit =
       if (!res.ok) throw new Error('Server error');
       const data = await res.json();
       setResults(data);
-    } catch (err) {
+    } catch {
       setError('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
@@ -94,14 +94,14 @@ export default function UnscrambleForm({ initialLetters = '', navigateOnSubmit =
       {/* Main input */}
       <div className="flex gap-2 mb-3">
         <input type="text" value={letters} onChange={e => setLetters(e.target.value.toUpperCase())} onKeyDown={handleKeyDown} placeholder="Enter letters (e.g. TABLES)" maxLength={15}
-          className="flex-1 text-xl font-mono tracking-widest border-2 border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 uppercase" autoComplete="off" spellCheck="false" />
+          className="min-w-0 flex-1 text-xl font-mono tracking-widest border-2 border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 uppercase" autoComplete="off" spellCheck="false" />
         <button onClick={handleUnscramble} disabled={loading}
-          className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-semibold px-6 py-3 rounded-xl transition-colors text-lg">
+          className="shrink-0 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-semibold px-6 py-3 rounded-xl transition-colors text-lg">
           {loading ? '...' : 'Go'}
         </button>
       </div>
 
-      <p className="text-xs text-gray-400 mb-4 text-left">Tip: Use ? or * as wildcard (blank tile)</p>
+      <p className="text-xs text-gray-400 mb-4 text-left">2–15 letters, A to Z.</p>
 
       {/* Advanced filters — ABOVE dictionary */}
       <details className="mb-4 text-left">

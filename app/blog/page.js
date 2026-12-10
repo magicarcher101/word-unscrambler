@@ -1,11 +1,13 @@
 import Link from 'next/link';
+import { CrumbTrail } from '@/components/Breadcrumbs';
 import { blogPosts } from '@/lib/blog-posts';
+import { pageMetadata } from '@/lib/site';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Blog — Word Game Tips, Strategy & Guides',
   description: 'Strategy guides, tips, and word lists for Scrabble, Words with Friends, and Wordle from the WordUnscrambler.gg team.',
-  alternates: { canonical: '/blog' },
-};
+  path: '/blog',
+});
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric', month: 'long', day: 'numeric',
@@ -18,6 +20,7 @@ export default function BlogIndexPage() {
     <main className="min-h-screen bg-white">
       <section className="bg-gradient-to-b from-blue-50 to-white py-12 px-4">
         <div className="max-w-3xl mx-auto text-center">
+          <CrumbTrail items={[{ name: 'Home', href: '/' }, { name: 'Blog', href: '/blog' }]} />
           <h1 className="text-4xl font-bold text-gray-900 mb-3">Blog</h1>
           <p className="text-lg text-gray-600">
             Strategy guides, word lists, and tips to up your game in Scrabble, Words with Friends, and Wordle.
