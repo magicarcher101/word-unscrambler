@@ -61,7 +61,7 @@ function Summary({ summary }) {
     .join(', ');
 
   return (
-    <section aria-label="Result summary" className="mb-6 rounded-xl border border-gray-200 bg-gray-50 p-4">
+    <section aria-label="Result summary" className="rounded-xl border border-gray-200 bg-gray-50 p-4">
       <dl className="grid gap-4 text-sm sm:grid-cols-2">
         <div className="sm:col-span-2">
           <dt className="text-gray-500">By length</dt>
@@ -146,12 +146,6 @@ export default async function UnscramblePage({ params }) {
       </section>
 
       <section className="mx-auto max-w-4xl border-b border-gray-100 px-4 pb-8 pt-4">
-        {summary.total > 0 ? <Summary summary={summary} /> : (
-          <p className="mb-6 text-sm text-gray-700">
-            Scores are tile values before board bonuses. This rack totals {summary.rackScrabble} in Scrabble and {summary.rackWwf} in Words with Friends.
-          </p>
-        )}
-
         {summary.lengths.length > 0 ? (
           <div className="mb-6 flex flex-wrap gap-2">
             {summary.lengths.map((length) => (
@@ -174,6 +168,12 @@ export default async function UnscramblePage({ params }) {
             <WordList words={summary.groups.get(length)} withScores label={`${length}-letter words from ${upper}`} />
           </div>
         ))}
+
+        {summary.total > 0 ? <Summary summary={summary} /> : (
+          <p className="text-sm text-gray-700">
+            Scores are tile values before board bonuses. This rack totals {summary.rackScrabble} in Scrabble and {summary.rackWwf} in Words with Friends.
+          </p>
+        )}
       </section>
 
       <HomepageSections />
